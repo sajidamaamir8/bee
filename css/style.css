@@ -76,6 +76,9 @@ table{width:100%;border-collapse:collapse;font-size:13.5px} th{text-align:left;c
 /* Bee forage map (Algeria) */
 #dzMap .dz-zone{transition:transform .15s} #dzMap .dz-zone:hover circle:first-child{stroke:#2b2118}
 #dzMap .dz-zone.sel circle:first-child{stroke:#2b2118;stroke-width:1.1}
+#dzMap .dz-wil{transition:fill-opacity .15s,stroke .15s}
+#dzMap .dz-wil:hover{fill-opacity:.9}
+#dzMap .dz-wil.sel{fill-opacity:.95;stroke:#2b2118;stroke-width:1.1}
 #dzMap text{font-family:inherit}
 #mapGrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 @media(max-width:1000px){#mapGrid{grid-template-columns:1fr!important}}

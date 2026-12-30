@@ -64,6 +64,10 @@
       {id:'he3',date:monthsAgo(2),hiveId:'h1',hiveCode:codes[0],type:'Wax moth',severity:'low',varroaPer100:1.2,symptoms:'Webbing in stored supers',treatment:'Freeze frames 48h, clean store',vet:false,diagnosisStatus:'established',notes:''},
       {id:'he4',date:monthsAgo(3),hiveId:'h2',hiveCode:codes[1],type:'Queen problem',severity:'moderate',varroaPer100:1.5,symptoms:'No eggs seen, queen cells started',treatment:'Order replacement queen (sahariensis)',vet:false,diagnosisStatus:'recommendation',notes:''}
     ];
+    const treatments=[
+      {id:'tr1',hiveId:'h3',hiveCode:codes[2],date:daysFromNow(-10),product:'Thymol strips (Apiguard)',type:'Varroa treatment',dose:'2 strips',withdrawalDays:30,vet:false,notes:'Re-check Varroa after the treatment ends.'},
+      {id:'tr2',hiveId:'h1',hiveCode:codes[0],date:monthsAgo(3),product:'Oxalic acid (sublimation)',type:'Varroa treatment',dose:'1 g per brood box',withdrawalDays:0,vet:false,notes:'No honey supers on the hive.'}
+    ];
     const research=[
       {id:'r1',title:'Varroa levels vs honey yield in Blida citrus apiaries (2024–2026)',topic:'Varroa',date:monthsAgo(6),status:'ongoing',researcher:'A. Benali',outcome:'Colonies kept <3 mites/100 bees yielded +22% honey.',notes:'n=19 hives, sugar-roll monthly.'},
       {id:'r2',title:'Adaptation of Apis mellifera sahariensis to heat stress in Ghardaïa',topic:'Local subspecies',date:monthsAgo(9),status:'completed',researcher:'Student — Univ. Blida',outcome:'Sahariensis maintained foraging at 42°C better than imported ligustica.',notes:''}
@@ -74,9 +78,11 @@
       {id:'u3',name:'Dr. Karim Haddad',email:'admin@bee.dz',password:'123456',role:'admin',farm:'ITDAS / Teacher',status:'active',created:'2023-06-15'}
     ];
     const quizResults=[{id:'qz1',user:'Sara Mansouri',quiz:'Bee Biology Basics',score:8,total:10,date:monthsAgo(0)}];
-    return {apiaries,hives,inspections,harvests,transactions:tx,customers,sales,health,research,users,quizResults,createdAt:today()};
+    return {apiaries,hives,inspections,harvests,transactions:tx,customers,sales,health,treatments,research,users,quizResults,createdAt:today()};
   }
-  function load(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r);}catch(e){} const s=seed(); save(s,true); return s; }
+  const COLLS=['apiaries','hives','inspections','harvests','transactions','customers','sales','health','treatments','research','users','quizResults'];
+  function norm(d){ if(!d||typeof d!=='object') d={}; COLLS.forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; }); return d; }
+  function load(){ try{ const r=localStorage.getItem(KEY); if(r) return norm(JSON.parse(r));}catch(e){} const s=seed(); save(s,true); return s; }
   function save(db,silent){ localStorage.setItem(KEY,JSON.stringify(db)); if(!silent) queue(); }
   function queue(){ let q=[]; try{q=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){} q.push({at:new Date().toISOString()}); localStorage.setItem(QKEY,JSON.stringify(q)); window.dispatchEvent(new CustomEvent('sbf-sync')); }
   function pendingCount(){ try{return JSON.parse(localStorage.getItem(QKEY)||'[]').length}catch(e){return 0} }
@@ -90,7 +96,7 @@
     remove(coll,id){ db[coll]=db[coll].filter(x=>x.id!==id); save(db); },
     reset(){ localStorage.removeItem(KEY); localStorage.removeItem(QKEY); db=seed(); save(db,true); },
     exportJSON(){ return JSON.stringify(db,null,2); },
-    importJSON(txt){ db=JSON.parse(txt); save(db); },
+    importJSON(txt){ db=norm(JSON.parse(txt)); save(db); },
     pendingCount, flushQueue, uid, today, daysFromNow, monthsAgo,
     session:{ get(){ try{return JSON.parse(localStorage.getItem(UKEY)||'null')}catch(e){return null} },
       set(u){ localStorage.setItem(UKEY,JSON.stringify(u)) }, clear(){ localStorage.removeItem(UKEY) } },

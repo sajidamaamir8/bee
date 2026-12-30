@@ -14,7 +14,8 @@ Double-click **`index.html`** — or serve the folder statically:
 npx serve .        # or:  python -m http.server 8000
 ```
 
-Works offline after first load (service worker + localStorage database).
+Works offline after first load over http(s) (service worker + localStorage database).
+Opening `index.html` directly from disk works, but the offline cache needs a local server.
 
 ## 🔑 Demo accounts (password `123456`)
 
@@ -39,11 +40,16 @@ Works offline after first load (service worker + localStorage database).
   pest reference, interventions log, vet flags, confidence labelling.
 - **Finance** — income/expenses ledger, cost per kg, net profit; **Customers & Sales**
   with paid/partial/unpaid tracking and outstanding balances.
-- **🗺️ Bee Forage Map (new)** — schematic outline map of Algeria with 12 coloured forage/grazing
-  zones (citrus belt, Djurdjura, Aurès, Hodna, steppe, M'Zab, deep Sahara, sidr pockets…).
-  Click a zone for its grazing bees (*telliana*/*sahariensis*), honeys, climate and honeybee
-  plants; toggle your own apiaries on the map; pick a month to see what's in bloom; full
-  honeybee-plants directory (citrus, rosemary, thyme, lavender, chestnut, sidr, date palm…).
+- **🗺️ Bee Forage Map (new)** — real interactive map of Algeria with **all 69 wilaya borders**
+  (vendored `data/wilayas-69.geojson`, from [alaeddine3006/Algeria-Cities](https://github.com/alaeddine3006/Algeria-Cities),
+  derived from OpenStreetMap, **ODbL 1.0** — attribution shown on the page). Wilayas are coloured
+  by 12 honeybee forage zones (citrus belt, Djurdjura, Aurès, Hodna, steppe, M'Zab, deep Sahara,
+  sidr pockets…). Click any wilaya for its zone's grazing bees (*telliana*/*sahariensis*), honeys,
+  climate and honeybee plants; your own apiaries are plotted and matched to their wilaya/zone by
+  point-in-polygon; numbered zone markers and zone cards still work; pick a month to see what's in
+  bloom; full honeybee-plants directory (citrus, rosemary, thyme, lavender, chestnut, sidr, date palm…).
+  Note: the map loads over http(s) (or GitHub Pages) — `fetch` is blocked under `file://`, in which
+  case the numbered zone markers remain as a fallback.
 - **Seasonal Calendar** — month-by-month Algerian activities, flowering & nectar flow
   (Blida citrus, Djurdjura thyme, Saharan flows, sidr), feeding, inspections, harvest.
 - **Learn** — Algerian subspecies (*sahariensis*, *telliana* vs imported), castes &
@@ -80,6 +86,19 @@ js/ai.js              on-device assistant (knowledge base + farm-data analysis)
 js/app.js             router + all 17 screens + CRUD modals + charts + exports
 sw.js / manifest      PWA offline cache & install manifest
 ```
+
+## 🔄 Offline cache and updates
+
+The service worker uses **network-first** for every file. When the user is online,
+the app loads the newest `index.html`, CSS and JS from the server, and each load
+refreshes the offline copy in the cache. When offline, the app uses the cached copy.
+
+- **No cache name bump is needed for normal code changes.** Users get your edits on
+their next online load.
+- Bump `CACHE` in `sw.js` (for example `sbf-v7` → `sbf-v8`) only when you change the
+  `ASSETS` list, remove a file, or want to force all old cached files to be dropped.
+- The service worker only runs on `http://localhost` or https. On `file://` the app
+  still works, but without the offline cache.
 
 ## 🇩🇿 Algerian adaptation
 
