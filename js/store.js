@@ -1,10 +1,11 @@
 // Local database (localStorage) + offline sync queue + seed data (Algerian farm)
 (function(){
-  const KEY='sbf_db_v1', QKEY='sbf_sync_queue', LKEY='sbf_lang', UKEY='sbf_session';
+  const KEY='sbf_db_v1', PREVKEY='sbf_db_prev', QKEY='sbf_sync_queue', LKEY='sbf_lang', UKEY='sbf_session';
   const uid=()=> 'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const today=()=> new Date().toISOString().slice(0,10);
-  const daysFromNow=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
-  const monthsAgo=n=>{const d=new Date();d.setMonth(d.getMonth()-n);return d.toISOString().slice(0,10)};
+  const ymd=d=> d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const today=()=>ymd(new Date());
+  const daysFromNow=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+  const monthsAgo=n=>{const d=new Date();d.setMonth(d.getMonth()-n);return ymd(d)};
 
   function seed(){
     const apiaries=[
@@ -82,6 +83,16 @@
   }
   const COLLS=['apiaries','hives','inspections','harvests','transactions','customers','sales','health','treatments','research','users','quizResults'];
   function norm(d){ if(!d||typeof d!=='object') d={}; COLLS.forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; }); return d; }
+  function parseBackup(txt){
+    let d; try{ d=JSON.parse(txt); }catch(e){ throw new Error('file is not valid JSON'); }
+    if(!d||typeof d!=='object'||Array.isArray(d)) throw new Error('backup must be a JSON object');
+    const found=COLLS.filter(k=>k in d);
+    if(!found.length) throw new Error('backup has no farm records');
+    found.forEach(k=>{ if(!Array.isArray(d[k])) throw new Error('record list "'+k+'" is not a list');
+      if(d[k].some(x=>!x||typeof x!=='object'||Array.isArray(x))) throw new Error('record list "'+k+'" has a bad entry'); });
+    return d;
+  }
+  function counts(d){ const o={}; COLLS.forEach(k=>{ o[k]=Array.isArray(d&&d[k])?d[k].length:0; }); return o; }
   function load(){ try{ const r=localStorage.getItem(KEY); if(r) return norm(JSON.parse(r));}catch(e){} const s=seed(); save(s,true); return s; }
   function save(db,silent){ localStorage.setItem(KEY,JSON.stringify(db)); if(!silent) queue(); }
   function queue(){ let q=[]; try{q=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){} q.push({at:new Date().toISOString()}); localStorage.setItem(QKEY,JSON.stringify(q)); window.dispatchEvent(new CustomEvent('sbf-sync')); }
@@ -96,7 +107,11 @@
     remove(coll,id){ db[coll]=db[coll].filter(x=>x.id!==id); save(db); },
     reset(){ localStorage.removeItem(KEY); localStorage.removeItem(QKEY); db=seed(); save(db,true); },
     exportJSON(){ return JSON.stringify(db,null,2); },
-    importJSON(txt){ db=norm(JSON.parse(txt)); save(db); },
+    validateBackup(txt){ return parseBackup(txt); },
+    counts,
+    importJSON(txt){ const d=parseBackup(txt); localStorage.setItem(PREVKEY,JSON.stringify(db)); db=norm(d); save(db); },
+    hasPrev(){ return !!localStorage.getItem(PREVKEY); },
+    restorePrev(){ try{ const r=localStorage.getItem(PREVKEY); if(!r) return false; const d=parseBackup(r); db=norm(d); save(db); localStorage.removeItem(PREVKEY); return true; }catch(e){ return false; } },
     pendingCount, flushQueue, uid, today, daysFromNow, monthsAgo,
     session:{ get(){ try{return JSON.parse(localStorage.getItem(UKEY)||'null')}catch(e){return null} },
       set(u){ localStorage.setItem(UKEY,JSON.stringify(u)) }, clear(){ localStorage.removeItem(UKEY) } },

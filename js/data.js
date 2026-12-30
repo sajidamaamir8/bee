@@ -129,5 +129,83 @@ window.KB = {
     {name:'Borage',nameFr:'Bourrache',nameAr:'لسان الثور',latin:'Borago officinalis',emoji:'💙',zone:'z-east-coast,z-tell-center,z-constantine',honey:'Wildflower honey',bee:'telliana',season:'Mar–May',flow:'Nectar + pollen',forage:4,note:'Excellent bee plant in humid Tell gardens and field margins.'},
     {name:'Alfalfa / Lucerne',nameFr:'Luzerne',nameAr:'فصة / برسيم حجازي',latin:'Medicago sativa',emoji:'🍀',zone:'z-constantine,z-hodonas,z-steppe',honey:'Wildflower honey',bee:'telliana / sahariensis',season:'Apr–Aug (irrigated)',flow:'Nectar + pollen',forage:3,note:'Irrigated forage crops (also sainfoin in high plains) bridge the early-summer gap.'},
     {name:'Ivy',nameFr:'Lierre',nameAr:'لبلاب',latin:'Hedera helix',emoji:'🍃',zone:'z-djurdjura,z-east-coast,z-tell-center',honey:'Autumn stores',bee:'telliana',season:'Sep–Oct',flow:'Nectar + pollen',forage:3,note:'Late autumn feed that tops up winter stores; watch that supers intended for harvest are off.'}
-  ]
+  ],
+  // ===== Map layers: grazing/forage, water, pollution / fire / drought risk =====
+  // IMPORTANT: indicative guide layers (approximate centres & radii). They are NOT official
+  // monitoring data — verify locally with DSA / forest services / water authorities before acting.
+  mapLayers:{
+    grazing:[
+      {id:'gz-mitidja',name:'Mitidja citrus plains',lat:36.50,lon:2.85,rKm:45,zone:'z-citrus',note:'Irrigated citrus groves — main spring nectar flow. Confirm spray schedules with growers; never place hives where insecticide is applied during bloom.'},
+      {id:'gz-blida-rosemary',name:'Blida Atlas rosemary hills',lat:36.42,lon:2.70,rKm:35,zone:'z-citrus',note:'Rosemary scrub on Atlas slopes; reliable Feb–May flow and pollen before citrus.'},
+      {id:'gz-djurdjura',name:'Djurdjura thyme & chestnut slopes',lat:36.45,lon:4.35,rKm:50,zone:'z-djurdjura',note:'Thyme, lavender and chestnut flows May–July. Altitude shifts bloom by weeks — scout before moving.'},
+      {id:'gz-kabylie-coast',name:'Kabylie coastal scrub & citrus',lat:36.78,lon:5.00,rKm:45,zone:'z-east-coast',note:'Coastal maquis and citrus; long spring forage, damp springs — watch chalkbrood.'},
+      {id:'gz-collo',name:'Collo coastal maquis',lat:36.90,lon:6.55,rKm:40,zone:'z-east-coast',note:'Dense coastal scrub and forest edge; strong spring build-up forage.'},
+      {id:'gz-constantine',name:'Constantine wildflower hills',lat:36.15,lon:6.75,rKm:55,zone:'z-constantine',note:'Wildflower-rich hills and field margins; thyme patches on dry slopes.'},
+      {id:'gz-aures',name:'Aurès thyme & cedar slopes',lat:35.45,lon:6.05,rKm:60,zone:'z-aures',note:'Mountain thyme and cedar/oak honeydew context; cold winters — ensure stores.'},
+      {id:'gz-hodna',name:'Hodna spring steppe',lat:35.45,lon:4.85,rKm:65,zone:'z-hodonas',note:'Spring wildflowers on steppe edge; short flow, then hot dearth — super early.'},
+      {id:'gz-alfa-steppe',name:'Alfa steppe — Djelfa / Laghouat',lat:34.30,lon:2.60,rKm:80,zone:'z-steppe',note:'Sparse but clean forage (alfa, rosemary, wild thyme); colonies hardy, flows short.'},
+      {id:'gz-tlemcen',name:'Tlemcen rosemary mountains',lat:35.05,lon:-1.05,rKm:50,zone:'z-west',note:'Rosemary maquis and mountain wildflowers; early inland summer dearth.'},
+      {id:'gz-biskra-palms',name:'Biskra date-palm groves',lat:34.85,lon:5.75,rKm:40,zone:'z-hodonas',note:'Palm-grove forage and oasis wildflowers; sahariensis × telliana context.'},
+      {id:'gz-mzab-palms',name:'M\'Zab palm groves & wadis',lat:32.50,lon:3.65,rKm:35,zone:'z-mzab',note:'Oasis forage patches for heat-adapted sahariensis; shade and water are essential.'}
+    ],
+    water:[
+      {id:'wa-beni-haroun',name:'Beni Haroun dam area',lat:36.52,lon:6.30,type:'Dam',note:'Major reservoir (Mila). Regional water context — bees still need a clean, close drinking source at the apiary.'},
+      {id:'wa-koudiat',name:'Koudiat Acerdoune dam area',lat:36.28,lon:3.70,type:'Dam',note:'Reservoir in Bouïra. Use as regional water context; provide troughs near hives in dry periods.'},
+      {id:'wa-ighil-emda',name:'Ighil Emda dam area',lat:36.62,lon:4.92,type:'Dam',note:'Béjaïa reservoir in humid Kabylie; springs and streams are usually available.'},
+      {id:'wa-hamiz',name:'Hamiz / Isser water system',lat:36.68,lon:3.72,type:'Dam / river',note:'Boumerdès water system; ensure hive water stays clean and unsprayed.'},
+      {id:'wa-oued-fodda',name:'Oued Fodda area',lat:36.18,lon:1.35,type:'River / dam',note:'Chlef valley water; orchards and field margins nearby.'},
+      {id:'wa-smb-aouda',name:'Sidi Mohammed Ben Aouda dam area',lat:35.62,lon:0.35,type:'Dam',note:'Mascara reservoir and irrigated plains.'},
+      {id:'wa-beni-bahdel',name:'Beni Bahdel area',lat:35.00,lon:-1.25,type:'Dam',note:'Tlemcen water system in the western Tell.'},
+      {id:'wa-fetzara',name:'Lake Fetzara',lat:36.65,lon:7.55,type:'Lake / wetland',note:'Annaba wetland; humid microclimate, rich spring flora.'},
+      {id:'wa-tonga',name:'Lake Tonga (El Kala)',lat:36.90,lon:8.52,type:'Lake / wetland',note:'El Tarf wetland complex; lush coastal forage.'},
+      {id:'wa-biskra',name:'Biskra oasis water',lat:34.85,lon:5.73,type:'Oasis',note:'Palm-grove wells and channels; shade and clean water are critical in heat.'},
+      {id:'wa-ghardaia',name:'M\'Zab wadi & oasis water',lat:32.49,lon:3.67,type:'Oasis / wadi',note:'Wadi M\'Zab system; water is patchy — never rely on distant sources in summer.'},
+      {id:'wa-ouargla',name:'Ouargla oasis water',lat:31.95,lon:5.33,type:'Oasis',note:'Saharan oasis water points; extreme heat management required.'},
+      {id:'wa-in-salah',name:'In Salah oasis water',lat:27.20,lon:2.48,type:'Oasis',note:'Deep-Sahara oasis; specialist beekeeping only, local bees and water discipline.'},
+      {id:'wa-tamanrasset',name:'Tamanrasset oasis water',lat:22.79,lon:5.52,type:'Oasis / wadi',note:'Hoggar oasis pockets; very sparse water — confirm before any move.'}
+    ],
+    pollution:[
+      {id:'po-algiers',name:'Algiers — Rouiba/Reghaïa industrial corridor',lat:36.73,lon:3.38,rKm:28,zone:'z-tell-center',note:'Indicative pollution-pressure hotspot (industry + traffic). Avoid hives downwind/inside; contaminants can concentrate in wax — favour clean forage sites.'},
+      {id:'po-arzew',name:'Arzew / Oran petrochemical area',lat:35.86,lon:-0.30,rKm:32,zone:'z-west',note:'Indicative hotspot (petrochemical/port industry). Keep apiaries well away from emission sources.'},
+      {id:'po-skikda',name:'Skikda industrial & petrochemical area',lat:36.90,lon:6.90,rKm:28,zone:'z-east-coast',note:'Indicative hotspot — industrial emissions pressure. Scout clean forage upwind before placing hives.'},
+      {id:'po-annaba',name:'Annaba industrial area',lat:36.85,lon:7.75,rKm:26,zone:'z-east-coast',note:'Indicative hotspot (steel/industry/port). Prefer rural forage sites outside the industrial belt.'},
+      {id:'po-hassi',name:'Hassi R\'Mel gas field',lat:32.93,lon:3.10,rKm:45,zone:'z-mzab',note:'Gas infrastructure and flaring context (indicative). Disturbance and emissions — specialist Sahara only.'},
+      {id:'po-jebel-onk',name:'Jebel Onk phosphate mines (Tébessa)',lat:34.90,lon:8.35,rKm:35,zone:'z-constantine',note:'Phosphate-mining dust pressure (indicative). Keep hives away from mine dust drift.'},
+      {id:'po-cement',name:'Sour El Ghozlane cement / quarry belt',lat:36.15,lon:3.70,rKm:22,zone:'z-tell-center',note:'Cement and quarry dust pressure (indicative). Dust coats forage — choose cleaner sites.'}
+    ],
+    fire:[
+      {id:'fi-kabylie',name:'Kabylie — Djurdjura / Babor forests',lat:36.65,lon:4.85,rKm:65,zone:'z-djurdjura',note:'Fire-prone forest/mountain belt in hot dry summers. Keep defensible space, access and water; know your evacuation route.'},
+      {id:'fi-collo',name:'Collo coastal forests',lat:36.95,lon:6.55,rKm:45,zone:'z-east-coast',note:'Dense coastal forest maquis; summer fire risk — clear dry grass around hives.'},
+      {id:'fi-edough',name:'Edough — Annaba hills',lat:36.82,lon:7.72,rKm:38,zone:'z-east-coast',note:'Forested hills above Annaba; high summer fire sensitivity.'},
+      {id:'fi-chrea',name:'Atlas Blidéen / Chréa',lat:36.47,lon:2.82,rKm:42,zone:'z-citrus',note:'Cedar/mixed forest above Blida; keep grass cut and a water barrel at the apiary in summer.'},
+      {id:'fi-theniet',name:'Theniet El Had cedar forest',lat:35.75,lon:1.95,rKm:38,zone:'z-tell-center',note:'Cedar forest fire sensitivity in drought years.'},
+      {id:'fi-aures',name:'Aurès cedar forests',lat:35.40,lon:6.20,rKm:55,zone:'z-aures',note:'Remote mountain cedar forests; access and water planning are essential.'},
+      {id:'fi-tlemcen',name:'Tlemcen Traras mountains',lat:34.95,lon:-1.30,rKm:55,zone:'z-west',note:'Western mountain forests; hot, dry, windy summer risk.'},
+      {id:'fi-eltarf',name:'El Tarf / Aïn Draham fringe forests',lat:36.80,lon:8.55,rKm:40,zone:'z-east-coast',note:'Humid border forests that still burn in exceptional heat waves.'}
+    ],
+    drought:[
+      {id:'dr-hodna',name:'Hodna — M\'Sila drought-prone basin',lat:35.45,lon:4.80,rKm:85,zone:'z-hodonas',note:'Chronic drought pressure and early dearth. Provide clean water at the apiary; shade and ventilation in heat.'},
+      {id:'dr-steppe-djelfa',name:'Djelfa — Laghouat high steppe',lat:34.20,lon:2.70,rKm:110,zone:'z-steppe',note:'Semi-arid steppe with recurrent drought; short flows — move only with water secured.'},
+      {id:'dr-steppe-west',name:'El Bayadh — Naâma steppe',lat:33.40,lon:0.20,rKm:95,zone:'z-steppe',note:'Very dry high steppe; forage collapses after poor rains.'},
+      {id:'dr-biskra-pre',name:'Biskra — Ouled Djellal pre-Sahara',lat:34.60,lon:5.20,rKm:80,zone:'z-hodonas',note:'Pre-Saharan heat and water stress; oasis water points are lifelines.'},
+      {id:'dr-bechar',name:'Béchar hamada (arid west)',lat:31.60,lon:-2.20,rKm:100,zone:'z-steppe',note:'Arid hamada country; beekeeping only around reliable water.'},
+      {id:'dr-in-salah',name:'In Salah — Timimoun Sahara',lat:28.50,lon:1.50,rKm:130,zone:'z-mzab',note:'Hyper-arid Saharan belt; specialist oasis beekeeping with sahariensis bees.'},
+      {id:'dr-deep-south',name:'Tamanrasset — Illizi deep Sahara',lat:23.80,lon:7.80,rKm:170,zone:'z-deep-south',note:'Extreme drought context; water presence defines every possible apiary site.'}
+    ],
+    referenceApiaries:[
+      {id:'ra-blida',name:'Blida citrus apiaries',wilaya:'Blida (09)',lat:36.47,lon:2.83,zone:'z-citrus',note:'Citrus-belt reference area (town-level, indicative — not a registry).'},
+      {id:'ra-tikjda',name:'Tikjda mountain apiaries',wilaya:'Bouïra (10)',lat:36.37,lon:3.90,zone:'z-djurdjura',note:'Mountain thyme context in the Djurdjura.'},
+      {id:'ra-tizi',name:'Tizi Ouzou — Kabylie apiaries',wilaya:'Tizi Ouzou (15)',lat:36.72,lon:4.05,zone:'z-djurdjura',note:'Kabylie beekeeping towns; chestnut and maquis forage.'},
+      {id:'ra-bejaia',name:'Béjaïa coastal apiaries',wilaya:'Béjaïa (06)',lat:36.75,lon:5.08,zone:'z-east-coast',note:'Humid coastal forage and forest edge.'},
+      {id:'ra-setif',name:'Sétif high-plains apiaries',wilaya:'Sétif (19)',lat:36.19,lon:5.41,zone:'z-constantine',note:'High-plains wildflower context.'},
+      {id:'ra-constantine',name:'Constantine apiaries',wilaya:'Constantine (25)',lat:36.37,lon:6.61,zone:'z-constantine',note:'Eastern hills and plains beekeeping centre.'},
+      {id:'ra-batna',name:'Batna — Aurès apiaries',wilaya:'Batna (05)',lat:35.56,lon:6.17,zone:'z-aures',note:'Aurès mountain beekeeping context.'},
+      {id:'ra-ghardaia',name:'Ghardaïa — M\'Zab apiaries',wilaya:'Ghardaïa (47)',lat:32.49,lon:3.67,zone:'z-mzab',note:'Saharan classic: sahariensis bees around palm groves.'},
+      {id:'ra-biskra',name:'Biskra palm-grove apiaries',wilaya:'Biskra (07)',lat:34.85,lon:5.73,zone:'z-hodonas',note:'Date-palm oasis beekeeping at the steppe edge.'},
+      {id:'ra-djelfa',name:'Djelfa steppe apiaries',wilaya:'Djelfa (17)',lat:34.67,lon:2.67,zone:'z-steppe',note:'Steppe reference area; secure water before moving.'},
+      {id:'ra-laghouat',name:'Laghouat apiaries',wilaya:'Laghouat (03)',lat:33.80,lon:2.88,zone:'z-steppe',note:'Northern Sahara fringe beekeeping.'},
+      {id:'ra-tlemcen',name:'Tlemcen mountain apiaries',wilaya:'Tlemcen (13)',lat:34.88,lon:-1.31,zone:'z-west',note:'Western Tell rosemary and mountain forage.'},
+      {id:'ra-annaba',name:'Annaba — Edough apiaries',wilaya:'Annaba (23)',lat:36.88,lon:7.77,zone:'z-east-coast',note:'Coastal/Edough context — keep clear of industrial belt.'}
+    ]
+  }
 };

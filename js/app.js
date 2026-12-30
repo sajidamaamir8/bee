@@ -521,6 +521,20 @@
     const selZone=sessionStorage.getItem('sbf_map_zone')||'';
     const selMonth=sessionStorage.getItem('sbf_map_month')||String(new Date().getMonth()+1);
     const showApiaries=sessionStorage.getItem('sbf_map_apiaries')!=='0';
+    const ML=KB.mapLayers||{};
+    const LAYER_DEFS=[
+      {k:'grazing',icon:'🌿',color:'#3a9e6b',en:'Grazing / forage areas',fr:'Zones de pâturage',ar:'مناطق الرعي والمرعى'},
+      {k:'water',icon:'💧',color:'#3b82c4',en:'Water points',fr:'Points d’eau',ar:'نقاط الماء'},
+      {k:'pollution',icon:'🏭',color:'#8e44ad',en:'Pollution-prone areas',fr:'Zones à risque de pollution',ar:'مناطق معرضة للتلوث'},
+      {k:'fire',icon:'🔥',color:'#e74c3c',en:'Fire-prone forests',fr:'Forêts exposées au feu',ar:'الغابات المعرضة للحرائق'},
+      {k:'drought',icon:'🏜️',color:'#d35400',en:'Drought-prone areas',fr:'Zones exposées à la sécheresse',ar:'المناطق المعرضة للجفاف'},
+      {k:'referenceApiaries',icon:'🐝',color:'#2b2118',en:'Nearby / reference apiaries',fr:'Ruchers de référence proches',ar:'مناحل مرجعية قريبة'}
+    ];
+    const layerState={}; LAYER_DEFS.forEach(d=>{ layerState[d.k]=sessionStorage.getItem('sbf_map_layer_'+d.k)!=='0'; });
+    const showNear=sessionStorage.getItem('sbf_map_near')!=='0';
+    function layerName(k){ const d=LAYER_DEFS.find(x=>x.k===k); return d? L3(d.en,d.fr,d.ar) : k; }
+    function distKm(aLat,aLon,bLat,bLon){ const R=6371, dLat=(bLat-aLat)*Math.PI/180, dLon=(bLon-aLon)*Math.PI/180; const s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(aLat*Math.PI/180)*Math.cos(bLat*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(s))); }
+    function apiaryCoords(ap){ return (ap.lat&&ap.lon)?[+ap.lat,+ap.lon]:wilayaCoord(ap.wilaya); }
     const monthNames=t('monthNames');
     function inSeason(p,m){ const s=String(p.season).toLowerCase(); const MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']; const found=[]; MN.forEach((mn,i)=>{ const pos=s.indexOf(mn); if(pos>=0) found.push({m:i+1,pos:pos}); }); found.sort((a,b)=>a.pos-b.pos); const hits=found.map(f=>f.m); if(hits.length>=2){ const a=hits[0], b=hits[1], mm=+m; return a<=b ? (mm>=a&&mm<=b) : (mm>=a||mm<=b); } if(hits.length===1) return hits[0]===+m; if(s.includes('spring')) return [3,4,5].includes(+m); if(s.includes('summer')) return [6,7,8].includes(+m); if(s.includes('autumn')||s.includes('fall')) return [9,10,11].includes(+m); if(s.includes('winter')) return [12,1,2].includes(+m); return false; }
     function plantForZone(zid){ return plants.filter(p=>String(p.zone||'').split(',').includes(zid)); }
@@ -547,6 +561,61 @@
         return `<g class="dz-apiary" data-ap="${esc(ap.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(ap.name)}</title>
           <path d="M0,-3.4 L3.2,0 L0,3.4 L-3.2,0 Z" fill="#2b2118" stroke="#fff" stroke-width="0.6"/>
           <text y="1.1" text-anchor="middle" font-size="2.4" fill="#f5a623" font-weight="800">🐝</text></g>`; }).join('');
+    }
+    function nearRings(){
+      if(!showNear||!showApiaries) return '';
+      const rUnits=150/((MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon))*100; // ~150 km in x-units (viewBox 100 wide)
+      return db.apiaries.map(ap=>{ const [la,lo]=apiaryCoords(ap); const [x,y]=dzXY(la,lo);
+        const r=distKm(la,lo,la,lo+ (MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon)/100 * (150/ (111*Math.cos(la*Math.PI/180)) ));
+        const rx=rUnits, ry=rUnits*MAP_SCALE;
+        return `<ellipse class="dz-near-ring" cx="${x}" cy="${y}" rx="${Math.max(rx,2.5).toFixed(2)}" ry="${Math.max(ry,2.5).toFixed(2)}" fill="none" stroke="#2b2118" stroke-width="0.45" stroke-dasharray="1.6 1.2" opacity="0.55" pointer-events="none"><title>${esc(ap.name)} — ${L3('~150 km context ring','anneau ~150 km','نطاق ~150 كم')}</title></ellipse>`; }).join('');
+    }
+    function layerMarkersHTML(){
+      let out='';
+      LAYER_DEFS.forEach(d=>{
+        if(!layerState[d.k]) return;
+        const items=ML[d.k]||[];
+        items.forEach(it=>{
+          const [x,y]=dzXY(it.lat,it.lon);
+          if(d.k==='pollution'||d.k==='fire'||d.k==='drought'||d.k==='grazing'){
+            const rKm=it.rKm||25; const rx=rKm/((MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon))*100; const ry=rx*MAP_SCALE;
+            out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><ellipse rx="${Math.max(rx,2).toFixed(2)}" ry="${Math.max(ry,2).toFixed(2)}" fill="${esc(d.color)}" fill-opacity="0.18" stroke="${esc(d.color)}" stroke-width="0.6" stroke-dasharray="2 1.4"/><circle r="1.6" fill="${esc(d.color)}" stroke="#fff" stroke-width="0.6"/><text y="0.8" text-anchor="middle" font-size="2" fill="#fff">${esc(d.icon)}</text></g>`;
+          } else if(d.k==='water'){
+            out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><circle r="2.4" fill="#3b82c4" stroke="#fff" stroke-width="0.7"/><text y="0.9" text-anchor="middle" font-size="2.1" fill="#fff">💧</text></g>`;
+          } else if(d.k==='referenceApiaries'){
+            out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><circle r="2.3" fill="#fff" stroke="#2b2118" stroke-width="0.7"/><text y="0.9" text-anchor="middle" font-size="2">🐝</text></g>`;
+          }
+        });
+      });
+      return out;
+    }
+    function nearestToMyApiaries(it){
+      if(!db.apiaries.length) return null;
+      let best=null,bd=1e9;
+      db.apiaries.forEach(ap=>{ const [la,lo]=apiaryCoords(ap); const d=distKm(la,lo,it.lat,it.lon); if(d<bd){bd=d;best=ap;} });
+      return best? {ap:best,dKm:bd} : null;
+    }
+    function layerItemHTML(kind,it){
+      const def=LAYER_DEFS.find(d=>d.k===kind)||{};
+      const z=zones.find(x=>x.id===it.zone);
+      const near=nearestToMyApiaries(it);
+      const wf=wilayaAt(it.lat,it.lon);
+      const wname=wf? ((wf.properties.code_str||'')+' — '+(lang==='ar'?(wf.properties.name_ar||wf.properties.name_fr):(wf.properties.name_fr||wf.properties.name_ar||''))) : '';
+      const sevBadge = kind==='pollution'? `<span class="badge b-red">🏭 ${L3('Pollution pressure — indicative','Pression de pollution — indicatif','ضغط تلوث — إرشادي')}</span>`
+        : kind==='fire'? `<span class="badge b-red">🔥 ${L3('Fire risk — indicative','Risque d’incendie — indicatif','خطر حريق — إرشادي')}</span>`
+        : kind==='drought'? `<span class="badge b-amber">🏜️ ${L3('Drought-prone — indicative','Exposé à la sécheresse — indicatif','معرض للجفاف — إرشادي')}</span>`
+        : kind==='water'? `<span class="badge b-blue">💧 ${esc(it.type||'Water')}</span>`
+        : kind==='grazing'? `<span class="badge b-green">🌿 ${L3('Grazing / forage area','Zone de pâturage','منطقة رعي')}</span>`
+        : `<span class="badge b-honey">🐝 ${L3('Reference apiary area','Zone de ruchers de référence','منطقة مناحل مرجعية')}</span>`;
+      return `<div class="card" style="border-top:6px solid ${esc(def.color||'#f5a623')}">
+        <h3>${esc(def.icon||'📍')} ${esc(it.name)}</h3>
+        <div class="sub">${esc(layerName(kind))}${it.rKm? ' • ~'+esc(it.rKm)+' km':''}${wname? ' • '+esc(wname):''}</div>
+        <p style="margin:8px 0">${sevBadge} ${z?`<span class="badge" style="background:${esc(z.color)}33;color:#7a4d00">${esc(z.name)}</span>`:''}</p>
+        <p style="font-size:13.5px;line-height:1.65">${esc(it.note||'')}</p>
+        ${near?`<p style="font-size:13px"><b>📍 ${L3('Nearest of your apiaries','Votre rucher le plus proche','أقرب منحلك')}:</b> ${esc(near.ap.name)} — ${L3('about','environ','حوالي')} <b>${Math.round(near.dKm)} km</b></p>`:''}
+        ${z?`<button class="btn sm ghost" onclick="window.__mapZone('${esc(z.id)}')">🗺️ ${esc(z.name)}</button>`:''}
+        <button class="btn sm ghost" id="closeZone">${L3('Close','Fermer','إغلاق')}</button>
+      </div>`;
     }
     function zonePlantsHTML(z){
       const ps=plantForZone(z.id);
@@ -611,6 +680,8 @@
         <div class="card" style="padding:10px">
           <svg id="dzMap" viewBox="0 0 100 86.4" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;background:linear-gradient(180deg,#eaf4fb,#fdf8ef)">
             <g id="wilLayer"><text x="50" y="43" text-anchor="middle" font-size="3" fill="#8a7a68">${L('Loading wilaya borders…','Chargement des frontières…','جاري تحميل حدود الولايات…')}</text></g>
+            <g id="riskLayer">${layerMarkersHTML()}</g>
+            <g id="nearLayer">${nearRings()}</g>
             <g id="zoneMarkerLayer">${zones.map(markerHTML).join('')}</g>
             <g id="apiaryLayer">${apiaryMarkers()}</g>
           </svg>
@@ -854,7 +925,7 @@
         <button class="btn sm" id="syncNow">🔄 ${esc(t('syncNow'))}</button></div>
       <div class="card"><h3>💾 ${esc(t('backup'))}</h3><p class="hint">${esc(t('backupHint'))}</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="expBackup">⬇️ ${esc(t('backup'))}</button>
-        <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;margin:0">${esc(t('importBackup'))}<input type="file" id="impFile" accept=".json" hidden></label></div></div>
+        <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;margin:0">${esc(t('importBackup'))}<input type="file" id="impFile" accept=".json" hidden></label>${DB.hasPrev()?`<button class="btn ghost" id="restorePrev">↩️ ${esc(t('restorePrev'))}</button>`:''}</div></div>
       <div class="card"><h3>🗑️ ${esc(t('demoData'))}</h3><p class="hint">${esc(t('resetHint'))}</p>
         <button class="btn danger" id="resetBtn">↺ ${esc(t('resetData'))}</button>
         <p class="hint" style="margin-top:10px">Accounts: farmer@bee.dz • student@bee.dz • admin@bee.dz (123456)</p></div>
@@ -863,7 +934,14 @@
     <p style="font-size:13.5px;line-height:1.7">${esc(t('aboutText'))}</p></div>`;
     $('#syncNow').onclick=()=>{ DB.flushQueue(); toast(t('synced')); render(); };
     $('#expBackup').onclick=()=>{ const blob=new Blob([DB.exportJSON()],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='smart-bee-farm-backup-'+DB.today()+'.json'; a.click(); URL.revokeObjectURL(a.href); };
-    $('#impFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(txt=>{ try{ DB.importJSON(txt); toast(t('saved')+' ✓'); render(); }catch(err){ alert(t('invalidBackup')+' '+err.message); } }); });
+    const cntLine=d=>{ const c=DB.counts(d); return [['apiaries','cApiaries'],['hives','cHives'],['inspections','cInspections'],['harvests','cHarvests'],['transactions','cTransactions'],['customers','cCustomers'],['sales','cSales'],['health','cHealth'],['treatments','cTreatments'],['research','cResearch'],['users','cUsers'],['quizResults','cQuiz']].map(([k,key])=>c[k]+' '+t(key)).join(', '); };
+    $('#impFile').addEventListener('change',e=>{ const el=e.target; const f=el.files[0]; if(!f) return; f.text().then(txt=>{ let bk;
+      try{ bk=DB.validateBackup(txt); }catch(err){ alert(t('invalidBackup')+' '+err.message); el.value=''; return; }
+      const msg=t('importConfirm')+'\n\n'+t('backupFile')+': '+cntLine(bk)+'\n'+t('currentData')+': '+cntLine(DB.db);
+      if(!confirm(msg)){ el.value=''; return; }
+      try{ DB.importJSON(txt); toast(t('importDone')); render(); }catch(err){ alert(t('invalidBackup')+' '+err.message); }
+      el.value=''; }); });
+    if($('#restorePrev')) $('#restorePrev').onclick=()=>{ if(!confirm(t('restorePrevConfirm'))) return; if(DB.restorePrev()){ toast(t('restoredPrev')); render(); } };
     $('#resetBtn').onclick=()=>{ if(confirm(t('resetConfirm'))){ DB.reset(); toast(t('demoRestored')); render(); } };
   }
 
