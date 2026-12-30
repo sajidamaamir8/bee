@@ -93,31 +93,62 @@
     return d;
   }
   function counts(d){ const o={}; COLLS.forEach(k=>{ o[k]=Array.isArray(d&&d[k])?d[k].length:0; }); return o; }
-  function load(){ try{ const r=localStorage.getItem(KEY); if(r) return norm(JSON.parse(r));}catch(e){} const s=seed(); save(s,true); return s; }
-  function save(db,silent){ localStorage.setItem(KEY,JSON.stringify(db)); if(!silent) queue(); }
+  // Farm data is separate for each signed-up user. The 3 demo accounts share the seeded demo farm.
+  const DEMO_EMAILS=['farmer@bee.dz','student@bee.dz','admin@bee.dz'];
+  const userKey=id=>'sbf_db_u_'+id, userPrevKey=id=>'sbf_db_prev_'+id;
+  function emptyData(){ return norm({createdAt:today()}); }
+  function readMain(){ try{ const r=localStorage.getItem(KEY); if(r) return norm(JSON.parse(r)); }catch(e){} const s=seed(); localStorage.setItem(KEY,JSON.stringify(s)); return s; }
   function queue(){ let q=[]; try{q=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){} q.push({at:new Date().toISOString()}); localStorage.setItem(QKEY,JSON.stringify(q)); window.dispatchEvent(new CustomEvent('sbf-sync')); }
   function pendingCount(){ try{return JSON.parse(localStorage.getItem(QKEY)||'[]').length}catch(e){return 0} }
   function flushQueue(){ localStorage.setItem(QKEY,'[]'); window.dispatchEvent(new CustomEvent('sbf-sync')); }
-  let db=load();
+  let mainDoc=readMain(), sharedUsers=mainDoc.users, owner='demo', db=mainDoc;
+  function writeMain(){ mainDoc.users=sharedUsers; localStorage.setItem(KEY,JSON.stringify(mainDoc)); }
+  function activate(u){
+    const em=String((u&&u.email)||'').toLowerCase();
+    owner=(u&&u.id&&!DEMO_EMAILS.includes(em)&&sharedUsers.some(x=>x.id===u.id))?u.id:'demo';
+    if(owner==='demo') db=mainDoc;
+    else { let d=null; try{ const r=localStorage.getItem(userKey(owner)); if(r) d=JSON.parse(r); }catch(e){} db=norm(d||emptyData()); }
+    db.users=sharedUsers;
+    return db;
+  }
+  function save(silent){
+    if(owner==='demo'){ mainDoc=db; sharedUsers=db.users=Array.isArray(db.users)?db.users:sharedUsers; writeMain(); }
+    else { const d=Object.assign({},db); delete d.users; localStorage.setItem(userKey(owner),JSON.stringify(d)); writeMain(); }
+    if(!silent) queue();
+  }
+  const prevKey=()=>owner==='demo'?PREVKEY:userPrevKey(owner);
   window.DB={
     get db(){return db},
-    save(patch){ Object.assign(db,patch||{}); save(db); },
-    add(coll,item){ item.id=item.id||uid(); db[coll].unshift(item); save(db); return item; },
-    update(coll,id,patch){ const i=db[coll].find(x=>x.id===id); if(i) Object.assign(i,patch); save(db); return i; },
-    remove(coll,id){ db[coll]=db[coll].filter(x=>x.id!==id); save(db); },
-    reset(){ localStorage.removeItem(KEY); localStorage.removeItem(QKEY); db=seed(); save(db,true); },
-    exportJSON(){ return JSON.stringify(db,null,2); },
+    save(patch){ Object.assign(db,patch||{}); save(); },
+    add(coll,item){ item.id=item.id||uid(); db[coll].unshift(item); save(); return item; },
+    update(coll,id,patch){ const i=db[coll].find(x=>x.id===id); if(i) Object.assign(i,patch); save(); return i; },
+    remove(coll,id){ db[coll]=db[coll].filter(x=>x.id!==id); if(coll==='users'){ try{ localStorage.removeItem(userKey(id)); localStorage.removeItem(userPrevKey(id)); }catch(e){} } save(); },
+    reset(){
+      if(owner==='demo'){
+        const keep=sharedUsers.filter(u=>!DEMO_EMAILS.includes(String(u.email||'').toLowerCase()));
+        const s=seed(); s.users=s.users.concat(keep); sharedUsers=s.users; mainDoc=s; db=mainDoc;
+        localStorage.removeItem(QKEY); writeMain();
+      } else { db=emptyData(); db.users=sharedUsers; localStorage.removeItem(QKEY); save(true); }
+    },
+    exportJSON(){ if(owner==='demo') return JSON.stringify(db,null,2); const d=Object.assign({},db); delete d.users; return JSON.stringify(d,null,2); },
     validateBackup(txt){ return parseBackup(txt); },
     counts,
-    importJSON(txt){ const d=parseBackup(txt); localStorage.setItem(PREVKEY,JSON.stringify(db)); db=norm(d); save(db); },
-    hasPrev(){ return !!localStorage.getItem(PREVKEY); },
-    restorePrev(){ try{ const r=localStorage.getItem(PREVKEY); if(!r) return false; const d=parseBackup(r); db=norm(d); save(db); localStorage.removeItem(PREVKEY); return true; }catch(e){ return false; } },
+    importJSON(txt){ const d=parseBackup(txt); localStorage.setItem(prevKey(),JSON.stringify(db));
+      if(owner==='demo'){ const nd=norm(d); sharedUsers=nd.users; mainDoc=nd; mainDoc.users=sharedUsers; db=mainDoc; save(); }
+      else { db=norm(d); db.users=sharedUsers; save(); } },
+    hasPrev(){ return !!localStorage.getItem(prevKey()); },
+    restorePrev(){ try{ const r=localStorage.getItem(prevKey()); if(!r) return false; const d=parseBackup(r);
+      if(owner==='demo'){ db=norm(d); db.users=Array.isArray(d.users)?d.users:sharedUsers; sharedUsers=db.users; mainDoc=db; }
+      else { db=norm(d); db.users=sharedUsers; }
+      save(true); localStorage.removeItem(prevKey()); return true; }catch(e){ return false; } },
+    isOwnData(){ return owner!=='demo'; },
     pendingCount, flushQueue, uid, today, daysFromNow, monthsAgo,
     session:{ get(){ try{return JSON.parse(localStorage.getItem(UKEY)||'null')}catch(e){return null} },
-      set(u){ localStorage.setItem(UKEY,JSON.stringify(u)) }, clear(){ localStorage.removeItem(UKEY) } },
+      set(u){ localStorage.setItem(UKEY,JSON.stringify(u)); activate(u); }, clear(){ localStorage.removeItem(UKEY); activate(null); } },
     lang:{ get(){return localStorage.getItem(LKEY)||'en'}, set(v){localStorage.setItem(LKEY,v); window.__lang=v;} }
   };
-  window.__lang = DB.lang.get();
+  activate(window.DB.session.get());
+  window.__lang = window.DB.lang.get();
   window.addEventListener('online',()=>{ if(pendingCount()){ setTimeout(flushQueue,600);} window.dispatchEvent(new CustomEvent('sbf-sync')); });
   window.addEventListener('offline',()=>window.dispatchEvent(new CustomEvent('sbf-sync')));
 })();

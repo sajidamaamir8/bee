@@ -942,9 +942,9 @@
       <div class="card"><h3>💾 ${esc(t('backup'))}</h3><p class="hint">${esc(t('backupHint'))}</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="expBackup">⬇️ ${esc(t('backup'))}</button>
         <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;margin:0">${esc(t('importBackup'))}<input type="file" id="impFile" accept=".json" hidden></label>${DB.hasPrev()?`<button class="btn ghost" id="restorePrev">↩️ ${esc(t('restorePrev'))}</button>`:''}</div></div>
-      <div class="card"><h3>🗑️ ${esc(t('demoData'))}</h3><p class="hint">${esc(t('resetHint'))}</p>
+      <div class="card"><h3>🗑️ ${esc(t(DB.isOwnData()?'resetData':'demoData'))}</h3><p class="hint">${esc(t(DB.isOwnData()?'resetHintOwn':'resetHint'))}</p>
         <button class="btn danger" id="resetBtn">↺ ${esc(t('resetData'))}</button>
-        <p class="hint" style="margin-top:10px">Accounts: farmer@bee.dz • student@bee.dz • admin@bee.dz (123456)</p></div>
+        ${DB.isOwnData()?'':`<p class="hint" style="margin-top:10px">Accounts: farmer@bee.dz • student@bee.dz • admin@bee.dz (123456)</p>`}</div>
     </div>
     <div class="card" style="margin-top:14px"><h3>ℹ️ ${esc(t('aboutTitle'))}</h3>
     <p style="font-size:13.5px;line-height:1.7">${esc(t('aboutText'))}</p></div>`;
@@ -958,7 +958,7 @@
       try{ DB.importJSON(txt); toast(t('importDone')); render(); }catch(err){ alert(t('invalidBackup')+' '+err.message); }
       el.value=''; }); });
     if($('#restorePrev')) $('#restorePrev').onclick=()=>{ if(!confirm(t('restorePrevConfirm'))) return; if(DB.restorePrev()){ toast(t('restoredPrev')); render(); } };
-    $('#resetBtn').onclick=()=>{ if(confirm(t('resetConfirm'))){ DB.reset(); toast(t('demoRestored')); render(); } };
+    $('#resetBtn').onclick=()=>{ const own=DB.isOwnData(); if(confirm(t(own?'resetConfirmOwn':'resetConfirm'))){ DB.reset(); toast(t(own?'resetDone':'demoRestored')); render(); } };
   }
 
   // ---------- router ----------
