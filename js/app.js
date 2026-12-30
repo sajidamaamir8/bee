@@ -49,6 +49,7 @@
       const em=$('#li-email').value.trim().toLowerCase(), pw=$('#li-pass').value;
       const u=DB.db.users.find(x=>x.email.toLowerCase()===em&&String(x.password)===pw);
       if(!u){ $('#loginErr').textContent= LANG()==='ar'?'بيانات الدخول غير صحيحة':LANG()==='fr'?'Identifiants invalides':'Invalid credentials — try a demo account above.'; return; }
+      if(u.status==='suspended'){ $('#loginErr').textContent=L3('This account is suspended. Contact an administrator.','Ce compte est suspendu. Contactez un administrateur.','هذا الحساب موقوف. تواصل مع المسؤول.'); return; }
       DB.session.set({id:u.id,name:u.name,email:u.email,role:u.role});
       location.hash='#/dashboard'; render();
     });
@@ -259,7 +260,14 @@
     $('#fStrength').onchange=e=>{sessionStorage.setItem('sbf_f_strength',e.target.value);render();};
     const cq=$('#clrQ'); if(cq) cq.onclick=e=>{e.preventDefault();sessionStorage.removeItem('sbf_q');render();};
     window.__editHive=id=>openHive(db.hives.find(h=>h.id===id));
-    window.__delHive=id=>confirmDel(()=>{ DB.remove('hives',id); DB.db.inspections=DB.db.inspections.filter(x=>x.hiveId!==id); DB.db.harvests=DB.db.harvests.filter(x=>x.hiveId!==id); DB.db.treatments=DB.db.treatments.filter(x=>x.hiveId!==id); DB.save({}); });
+    window.__delHive=id=>{ const h=db.hives.find(x=>x.id===id)||{}; const n=c=>DB.db[c].filter(x=>x.hiveId===id).length;
+      const msg=L3(`Delete hive ${h.code}? This also deletes its linked records: ${n('inspections')} inspections, ${n('harvests')} harvests, ${n('treatments')} treatments, ${n('health')} health records.`,
+        `Supprimer la ruche ${h.code} ? Cela supprime aussi ses enregistrements liés : ${n('inspections')} inspections, ${n('harvests')} récoltes, ${n('treatments')} traitements, ${n('health')} fiches santé.`,
+        `حذف الخلية ${h.code}؟ سيحذف هذا أيضاً السجلات المرتبطة بها: ${n('inspections')} فحوصات، ${n('harvests')} عمليات جمع، ${n('treatments')} علاجات، ${n('health')} سجلات صحية.`);
+      if(!confirm(msg)) return;
+      DB.remove('hives',id);
+      ['inspections','harvests','treatments','health'].forEach(c=>{ DB.db[c]=DB.db[c].filter(x=>x.hiveId!==id); });
+      DB.save({}); toast(t('deleted')+' ✓'); render(); };
     window.__histHive=id=>{ const h=db.hives.find(x=>x.id===id); const ins=db.inspections.filter(x=>x.hiveId===id).sort((a,b)=>a.date.localeCompare(b.date));
       openModal('📈 '+h.code+' — '+t('inspections'),[{name:'_info',label:t('histRecord'),full:1,type:'textarea'}],{_info: ins.length? ins.map(x=>`${x.date} • ${x.frames} ${t('frames').toLowerCase()} (${x.brood} ${t('broodShort')}) • ${t('healthWord')} ${x.healthScore}/10 • ${t('varroaShort')} ${x.varroaCount}`).join('\n') : t('noInspYet')},()=>{}); };
     const b=$('#addHive'); if(b) b.onclick=()=>openHive({});
@@ -301,7 +309,7 @@
         o.hiveCode=hv.code; o.queenSeen=o.queenSeen==='true';
         if(x.id) DB.update('inspections',x.id,o); else DB.add('inspections',o);
         // auto-update hive next inspection + strength hint
-        DB.update('hives',hv.id,{nextInspection:DB.daysFromNow(14), frames:o.frames, broodFrames:o.brood}); }); }
+        DB.update('hives',hv.id,{nextInspection:addDays(o.date,14), lastInspection:o.date>((hv.lastInspection)||'')?o.date:hv.lastInspection, frames:o.frames, broodFrames:o.brood}); }); }
   }
 
   function vProduction(){
@@ -519,8 +527,7 @@
     function zoneForPlant(p){ return zones.filter(z=>String(p.zone||'').split(',').includes(z.id)); }
     function apiaryZone(ap){ const c=(ap.lat&&ap.lon)?[+ap.lat,+ap.lon]:wilayaCoord(ap.wilaya); const wf=wilayaAt(c[0],c[1]); if(wf){ const z=zones.find(x=>x.id===wilayaZone(wf)); if(z) return z; } let best=null,bd=1e9; zones.forEach(z=>{ const d=Math.hypot(z.lat-c[0],z.lon-c[1]); if(d<bd){bd=d;best=z;} }); return best; }
     function bloomPlants(month){ return plants.filter(p=>inSeason(p,+month)); }
-    // outline svg points
-    const outlinePts=DZ_OUTLINE.map(([la,lo])=>{ const [x,y]=dzXY(la,lo); return x+','+y; }).join(' ');
+    // (No schematic outline: real wilaya borders load from data/wilayas-69.geojson.)
     function zoneXY(z){ return dzXY(z.lat,z.lon); }
     const SHORT={ 'z-citrus':'Citrus belt','z-east-coast':'East coast','z-constantine':'Constantine','z-west':'West Tell','z-djurdjura':'Djurdjura','z-aures':'Aurès','z-tell-center':'Central Tell','z-hodonas':'Hodna','z-steppe':'High steppe','z-mzab':"M'Zab",'z-deep-south':'Deep Sahara','z-sidrs':'Sidr pockets' };
     function markerHTML(z){
