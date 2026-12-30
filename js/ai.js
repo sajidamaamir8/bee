@@ -67,8 +67,44 @@ window.BeeAI = (function(){
     ];
     return {level:'recommendation',title:'Farm report',text:lines.join('\n'),sources:'Generated report — open Reports page for PDF/Excel exports.'};
   }
+  // ---- Article retrieval: answers from the texts given in the app (Learn articles, glossary, research records) ----
+  const STOP=new Set(('the and for with that this these those from have has had are was were is be been being you your my me please tell say says about what which who whom whose how when where why can could should would will shall may might must does did done do not no yes any some more most other into onto than then them they their there here also just only very much many well much info information find search show give given article articles text texts document documents learn learning know need want like use used using over under between'.split(' ')).concat('les des une pour avec dans sur par est sont que qui quoi comment pourquoi quand aux du au de la le et ou en ce cette ces son sa ses leur leurs nous vous ils elles être avoir fait faire plus moins très bien tout tous toute toutes info informations article articles texte textes document documents trouver chercher donner donne donnez moi svp merci apprendre savoir besoin'.split(' ')).concat('في من على عن إلى الى ما ماذا هل هو هي مع هذا هذه ذلك تلك التي الذي الذين كيف لماذا متى أين و أو ثم كل بعض عن عند قد كان كانت يكون تكون ليس لا نعم من فضلك أريد أريد أن أعرف معلومة معلومات مقال مقالات نص نصوص ابحث ابحثي أعطني اعطني درس دروس'.split(' ')));
+  function tokens(s){ return (String(s||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>=3&&!STOP.has(w)); }
+  function countHits(tk,text){ const ws=(String(text||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]); let n=0; for(const w of ws) if(tk.includes(w)) n++; return n; }
+  function articleDocs(db){
+    const docs=[];
+    const kb=(typeof window!=='undefined'&&window.KB)||{};
+    (kb.articles||[]).forEach(a=>docs.push({section:'Learn & Education → Articles',title:a.title,text:a.body,kind:'article'}));
+    (kb.glossary||[]).forEach(g=>docs.push({section:'Glossary',title:g.term,text:g.def,kind:'glossary'}));
+    ((db&&db.research)||[]).forEach(r=>docs.push({section:'Research records',title:r.title,text:[r.topic,r.outcome,r.notes].filter(Boolean).join(' '),kind:'research'}));
+    return docs;
+  }
+  function searchArticles(q,db){
+    const tk=tokens(q); if(!tk.length) return [];
+    return articleDocs(db).map(d=>{
+      const titleHits=countHits(tk,d.title), bodyHits=countHits(tk,d.text);
+      const covered=tk.filter(w=>countHits([w],d.title+d.text)>0).length;
+      const score=titleHits*5+bodyHits*2+covered*3;
+      return {d,score,covered};
+    }).filter(x=>x.score>=4&&x.covered>=Math.min(1,Math.ceil(tk.length/2))).sort((a,b)=>b.score-a.score);
+  }
+  function snippet(text,words,name){
+    const s=String(text||''); if(s.length<=420) return s;
+    const low=s.toLowerCase(); let pos=-1;
+    for(const w of words){ const p=low.indexOf(w); if(p>=0&&(pos<0||p<pos)) pos=p; }
+    const start=Math.max(0,pos-120); const end=Math.min(s.length,start+420);
+    return (start>0?('… '+s.slice(start,end).trim()):s.slice(0,end).trim())+(end<s.length?' …':'');
+  }
+  function answerFromArticles(q,db){
+    const hits=searchArticles(q,db); if(!hits.length) return null;
+    const top=hits[0], tk=tokens(q);
+    const body=top.d.kind==='glossary'?top.d.text:snippet(top.d.text,tk,top.d.title);
+    const more=hits.slice(1,3).map(h=>h.d.title);
+    return {level:top.d.kind==='article'?'established':top.d.kind==='glossary'?'established':'recommendation',title:'📖 '+top.d.title,text:body,sources:'Retrieved from '+top.d.section+' (given text).'+(more.length?' See also: '+more.join('; ')+'.':''),retrieved:true};
+  }
   function answer(q,db){
     const s=(q||'').toLowerCase();
+    if(/\b(article|articles|document|documents|text|texts|retrieve|search)\b|recherche|texte|document|مقال|مقالات|نص|ابحث/.test(s)){ const art=answerFromArticles(q,db); if(art) return art; }
     if(/report|rapport|تقرير/.test(s)) return farmReport(db);
     if(/analy|profit|cost|money|finance|ربح|تكلفة|تحليل/.test(s)) return farmAnalysis(db);
     if(/season|month|now|today|موسم|شهر|maintenant|saison|quand/.test(s)) return seasonalAdvice(new Date().getMonth());
@@ -80,8 +116,9 @@ window.BeeAI = (function(){
     }
     if(/hello|سلام|bonjour|مرحبا/.test(s)) return {level:'established',title:'Hello',text:'Hello! I am the Smart Bee assistant. Ask me about Varroa, queens, swarming, feeding, Algerian bees (sahariensis/telliana), honey, or type "analyse my farm" / "generate report" / "seasonal advice". I always label answers: Established science vs Recommendation vs Uncertain (needs diagnosis).',sources:'On-device assistant — no data leaves your phone/browser.'};
     if(/thank|شكرا|merci/.test(s)) return {level:'established',title:'You are welcome',text:'You are welcome! Keep recording inspections and Varroa counts — good records make every future recommendation better.',sources:''};
-    return {level:'uncertain',title:'I cannot answer this reliably yet',text:`I don't have a well-established answer for "${q}". This may need a veterinarian, lab, or local extension officer (DSA / ITDAS). Try rephrasing, or ask about: varroa, queen, swarm, feeding, sahariensis, honey, winter, inspection, foulbrood, nosema, pollination. You can also type "analyse my farm".`,sources:'UNCERTAIN — I will not guess a diagnosis or dose. Consult a professional for hive-level decisions.'};
+    const art=answerFromArticles(q,db); if(art) return art;
+    return {level:'uncertain',title:'I cannot answer this reliably yet',text:`I don't have a well-established answer for "${q}". This may need a veterinarian, lab, or local extension officer (DSA / ITDAS). Try rephrasing, ask about: varroa, queen, swarm, feeding, sahariensis, honey, winter, inspection, foulbrood, nosema, pollination, or search the articles, glossary and research records. You can also type "analyse my farm".`,sources:'UNCERTAIN — I will not guess a diagnosis or dose. Consult a professional for hive-level decisions.'};
   }
-  const SUGGESTIONS=['Analyse my farm','Generate farm report','Seasonal advice for this month','What is Varroa and when to treat?','Tell me about the Saharan bee','My bees stopped laying — queen problem?','How to inspect a hive?','Honey moisture & quality'];
-  return {answer, farmAnalysis, farmReport, seasonalAdvice, SUGGESTIONS, KNOWLEDGE};
+  const SUGGESTIONS=['Analyse my farm','Generate farm report','Seasonal advice for this month','What is Varroa and when to treat?','Tell me about the Saharan bee','Search the articles: brood pattern gaps','Search the articles: citrus honey from blossom to jar','Honey moisture & quality'];
+  return {answer, farmAnalysis, farmReport, seasonalAdvice, searchArticles, answerFromArticles, SUGGESTIONS, KNOWLEDGE};
 })();
