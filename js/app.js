@@ -580,12 +580,12 @@
     }
     function nearRings(){
       if(!showNear||!showApiaries) return '';
-      const rUnits=150/((MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon))*100; // ~150 km in x-units (viewBox 100 wide)
       return db.apiaries.map(ap=>{ const [la,lo]=apiaryCoords(ap); const [x,y]=dzXY(la,lo);
-        const r=distKm(la,lo,la,lo+ (MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon)/100 * (150/ (111*Math.cos(la*Math.PI/180)) ));
-        const rx=rUnits, ry=rUnits*MAP_SCALE;
+        const [rx,ry]=ringRadii(150,la);
         return `<ellipse class="dz-near-ring" cx="${x}" cy="${y}" rx="${Math.max(rx,2.5).toFixed(2)}" ry="${Math.max(ry,2.5).toFixed(2)}" fill="none" stroke="#2b2118" stroke-width="0.45" stroke-dasharray="1.6 1.2" opacity="0.55" pointer-events="none"><title>${esc(ap.name)} — ${L3('~150 km context ring','anneau ~150 km','نطاق ~150 كم')}</title></ellipse>`; }).join('');
     }
+    // Radius in SVG units (viewBox is 100 wide for 21 degrees of longitude, so x and y have the same degrees-per-unit scale).
+    function ringRadii(rKm,lat){ const u=100/((MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon)*111.32); const ry=rKm*u, rx=ry/Math.max(0.35,Math.cos(lat*Math.PI/180)); return [rx,ry]; }
     function layerMarkersHTML(){
       let out='';
       LAYER_DEFS.forEach(d=>{
@@ -594,8 +594,8 @@
         items.forEach(it=>{
           const [x,y]=dzXY(it.lat,it.lon);
           if(d.k==='pollution'||d.k==='fire'||d.k==='drought'||d.k==='grazing'){
-            const rKm=it.rKm||25; const rx=rKm/((MAP_BOUNDS.maxLon-MAP_BOUNDS.minLon))*100; const ry=rx*MAP_SCALE;
-            out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><ellipse rx="${Math.max(rx,2).toFixed(2)}" ry="${Math.max(ry,2).toFixed(2)}" fill="${esc(d.color)}" fill-opacity="0.18" stroke="${esc(d.color)}" stroke-width="0.6" stroke-dasharray="2 1.4"/><circle r="1.6" fill="${esc(d.color)}" stroke="#fff" stroke-width="0.6"/><text y="0.8" text-anchor="middle" font-size="2" fill="#fff">${esc(d.icon)}</text></g>`;
+            const rKm=it.rKm||25; const [rx,ry]=ringRadii(rKm,it.lat);
+            out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><ellipse rx="${Math.max(rx,1.5).toFixed(2)}" ry="${Math.max(ry,1.5).toFixed(2)}" fill="${esc(d.color)}" fill-opacity="0.10" stroke="${esc(d.color)}" stroke-width="0.5" stroke-dasharray="1.2 0.9"/><circle r="1.4" fill="${esc(d.color)}" stroke="#fff" stroke-width="0.5"/><text y="0.7" text-anchor="middle" font-size="1.8" fill="#fff">${esc(d.icon)}</text></g>`;
           } else if(d.k==='water'){
             out+=`<g class="dz-layer-item" data-layer="${esc(d.k)}" data-id="${esc(it.id)}" transform="translate(${x},${y})" style="cursor:pointer"><title>${esc(it.name)}</title><circle r="2.4" fill="#3b82c4" stroke="#fff" stroke-width="0.7"/><text y="0.9" text-anchor="middle" font-size="2.1" fill="#fff">💧</text></g>`;
           } else if(d.k==='referenceApiaries'){
