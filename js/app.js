@@ -14,7 +14,7 @@
 
   // ---------- global chrome ----------
   function setLang(l){ DB.lang.set(l); window.__lang=l; document.documentElement.lang=l; document.documentElement.dir=(l==='ar'?'rtl':'ltr'); render(); }
-  function toast(msg){ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+  function toast(msg){ setTimeout(()=>{ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); },0); }
   window.addEventListener('sbf-sync',()=>{ const p=$('#syncPill'); if(p) updateSync(); });
   function updateSync(){
     const pend=DB.pendingCount(), on=navigator.onLine;
@@ -24,34 +24,50 @@
   }
 
   // ---------- auth ----------
+  let authMode='login';
   function renderAuth(){
+    const su=authMode==='signup';
     document.body.innerHTML=`
     <div class="authwrap"><div class="authcard">
       <div style="text-align:center;font-size:34px">🐝</div>
       <h1 style="text-align:center;margin:6px 0 2px;font-size:24px">Smart Bee Farm</h1>
-      <p style="text-align:center;color:var(--muted);margin:0 0 4px">${esc(t('tagline'))} • ${LANG()==='ar'?'الجزائر':LANG()==='fr'?'Algérie':'Algeria'}</p>
+      <p style="text-align:center;color:var(--muted);margin:0 0 4px">${esc(t('tagline'))}</p>
       <div style="display:flex;gap:6px;justify-content:center;margin:12px 0">
         ${['en','fr','ar'].map(l=>`<button class="langbtn ${LANG()===l?'on':''}" onclick="window.__setLang('${l}')">${l==='en'?'English':l==='fr'?'Français':'العربية'}</button>`).join('')}
       </div>
-      <h3 style="margin:8px 0 12px">${esc(t('loginTitle'))}</h3>
+      <h3 style="margin:8px 0 12px">${esc(t(su?'signUpTitle':'loginTitle'))}</h3>
       <form id="loginForm">
-        <label>${esc(t('email'))}</label><input id="li-email" type="email" required placeholder="farmer@bee.dz">
-        <label style="margin-top:10px">${esc(t('password'))}</label><input id="li-pass" type="password" required placeholder="••••••">
+        ${su?`<label>${esc(t('nameWord'))}</label><input id="li-name" type="text" required placeholder="${esc(t('nameWord'))}">
+        <label style="margin-top:10px">${esc(t('email'))}</label>`:`<label>${esc(t('email'))}</label>`}
+        <input id="li-email" type="email" required placeholder="farmer@bee.dz">
+        <label style="margin-top:10px">${esc(t('password'))}</label><input id="li-pass" type="password" required minlength="${su?6:1}" placeholder="••••••">
+        ${su?`<label style="margin-top:10px">${esc(t('role'))}</label><select id="li-role"><option value="farmer">👩‍🌾 ${esc(t('farmer'))}</option><option value="student">🎓 ${esc(t('student'))}</option></select>`:''}
         <div id="loginErr" style="color:var(--red);font-size:13px;min-height:18px;margin-top:6px"></div>
-        <button class="btn" style="width:100%;margin-top:6px" type="submit">🐝 ${esc(t('signIn'))}</button>
+        <button class="btn" style="width:100%;margin-top:6px" type="submit">${su?'📝 '+esc(t('signUp')):'🐝 '+esc(t('signIn'))}</button>
       </form>
-      <p class="hint" style="margin:16px 0 6px">${esc(t('demo'))} (123456):</p>
-      ${DB.db.users.map(u=>`<div class="demoacct" onclick="document.getElementById('li-email').value='${esc(u.email)}';document.getElementById('li-pass').value='${esc(u.password)}'"><b>${esc(u.name)}</b> — ${esc(roleLabel(u.role))}<br><span class="mono">${esc(u.email)}</span></div>`).join('')}
+      <p style="text-align:center;margin-top:12px;font-size:13px"><a href="#" id="authSwitch" style="color:var(--honey-dark,#b7791f);font-weight:700">${esc(su?t('haveAccount')+' '+t('signIn'):t('createAccount'))}</a></p>
+      ${su?'':`<p class="hint" style="margin:16px 0 6px">${esc(t('demo'))} (123456):</p>
+      ${DB.db.users.filter(u=>['farmer@bee.dz','student@bee.dz','admin@bee.dz'].includes(u.email)).map(u=>`<div class="demoacct" onclick="document.getElementById('li-email').value='${esc(u.email)}';document.getElementById('li-pass').value='${esc(u.password)}'"><b>${esc(u.name)}</b> — ${esc(roleLabel(u.role))}<br><span class="mono">${esc(u.email)}</span></div>`).join('')}`}
       <p class="hint" style="text-align:center;margin-top:14px">${esc(t('authFooter'))}</p>
     </div></div>`;
+    $('#authSwitch').onclick=e=>{ e.preventDefault(); authMode=su?'login':'signup'; renderAuth(); };
     $('#loginForm').addEventListener('submit',e=>{
       e.preventDefault();
-      const em=$('#li-email').value.trim().toLowerCase(), pw=$('#li-pass').value;
+      const em=$('#li-email').value.trim().toLowerCase(), pw=$('#li-pass').value, fail=m=>{ $('#loginErr').textContent=m; };
+      if(su){
+        const nm=($('#li-name').value||'').trim(), role=$('#li-role').value==='farmer'?'farmer':'student';
+        if(!nm) return fail(t('nameRequired'));
+        if(DB.db.users.some(x=>x.email.toLowerCase()===em)) return fail(t('emailExists'));
+        if(pw.length<6) return fail(t('passwordMin'));
+        const nu=DB.add('users',{name:nm,email:em,password:pw,role,farm:'',status:'active',created:DB.today()});
+        DB.session.set({id:nu.id,name:nu.name,email:nu.email,role:nu.role});
+        authMode='login'; location.hash='#/dashboard'; render(); toast(t('welcome')); return;
+      }
       const u=DB.db.users.find(x=>x.email.toLowerCase()===em&&String(x.password)===pw);
-      if(!u){ $('#loginErr').textContent= LANG()==='ar'?'بيانات الدخول غير صحيحة':LANG()==='fr'?'Identifiants invalides':'Invalid credentials — try a demo account above.'; return; }
-      if(u.status==='suspended'){ $('#loginErr').textContent=L3('This account is suspended. Contact an administrator.','Ce compte est suspendu. Contactez un administrateur.','هذا الحساب موقوف. تواصل مع المسؤول.'); return; }
+      if(!u){ fail(LANG()==='ar'?'بيانات الدخول غير صحيحة':LANG()==='fr'?'Identifiants invalides':'Invalid credentials — try a demo account above.'); return; }
+      if(u.status==='suspended'){ fail(L3('This account is suspended. Contact an administrator.','Ce compte est suspendu. Contactez un administrateur.','هذا الحساب موقوف. تواصل مع المسؤول.')); return; }
       DB.session.set({id:u.id,name:u.name,email:u.email,role:u.role});
-      location.hash='#/dashboard'; render();
+      authMode='login'; location.hash='#/dashboard'; render();
     });
   }
   window.__setLang=setLang;
@@ -171,10 +187,10 @@
     $('#mcancel').onclick=closeModal;
     $('#ovl').addEventListener('click',e=>{ if(e.target.id==='ovl') closeModal(); });
     $('#mform').onsubmit=e=>{ e.preventDefault(); const fd=new FormData(e.target); const obj={}; fields.forEach(f=>{ obj[f.name]=fd.get(f.name); if(f.num) obj[f.name]=parseFloat(obj[f.name])||0; });
-      const err=onSave(obj); if(err){ $('#merr').textContent=err; return; } closeModal(); toast(t('saved')+' ✓'); render(); };
+      const err=onSave(obj); if(err){ $('#merr').textContent=err; return; } closeModal(); toast(t('saved')); render(); };
   }
   function closeModal(){ $('#modalRoot').innerHTML=''; }
-  function confirmDel(fn){ if(confirm(t('confirmDelete'))){ fn(); toast(t('deleted')+' ✓'); render(); } }
+  function confirmDel(fn){ if(confirm(t('confirmDelete'))){ fn(); toast(t('deleted')); render(); } }
   function rowActions(editFn,delFn){ return canEditFarm()? `<button class="btn sm ghost" onclick="window.__edit()">✏️</button> <button class="btn danger" onclick="window.__del()">🗑</button>`:''; }
 
   // ---------- views ----------
@@ -267,7 +283,7 @@
       if(!confirm(msg)) return;
       DB.remove('hives',id);
       ['inspections','harvests','treatments','health'].forEach(c=>{ DB.db[c]=DB.db[c].filter(x=>x.hiveId!==id); });
-      DB.save({}); toast(t('deleted')+' ✓'); render(); };
+      DB.save({}); toast(t('deleted')); render(); };
     window.__histHive=id=>{ const h=db.hives.find(x=>x.id===id); const ins=db.inspections.filter(x=>x.hiveId===id).sort((a,b)=>a.date.localeCompare(b.date));
       openModal('📈 '+h.code+' — '+t('inspections'),[{name:'_info',label:t('histRecord'),full:1,type:'textarea'}],{_info: ins.length? ins.map(x=>`${x.date} • ${x.frames} ${t('frames').toLowerCase()} (${x.brood} ${t('broodShort')}) • ${t('healthWord')} ${x.healthScore}/10 • ${t('varroaShort')} ${x.varroaCount}`).join('\n') : t('noInspYet')},()=>{}); };
     const b=$('#addHive'); if(b) b.onclick=()=>openHive({});
