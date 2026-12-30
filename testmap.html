@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="UTF-8"><link rel="stylesheet" href="css/style.css"></head><body>
+<script src="js/i18n.js"></script><script src="js/store.js"></script><script src="js/data.js"></script><script src="js/ai.js"></script><script src="js/app.js"></script>
+<script>
+try{
+  DB.session.set({id:'u1',name:'Amine Benali',email:'farmer@bee.dz',role:'farmer'});
+  location.hash='#/beemap';
+  window.dispatchEvent(new Event('hashchange'));
+}catch(e){ document.body.innerHTML+='<pre id="testerr">'+e.stack+'</pre>'; }
+</script>
+</body></html>
