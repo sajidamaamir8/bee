@@ -692,6 +692,10 @@
         <button class="chip ${showApiaries?'on':''}" id="tglApis">🐝 ${L('My apiaries','Mes ruchers','مناحلي')}</button>
         <span class="hint" style="align-self:center">${L('Real wilaya borders (69) — click a wilaya or a numbered zone.','Frontières réelles des 69 wilayas — cliquez sur une wilaya ou une zone numérotée.','حدود حقيقية للولايات (69) — انقر على ولاية أو منطقة مرقمة.')}</span>
       </div>
+      <div class="tagrow" id="mapLayersRow">
+        <span class="hint" style="align-self:center">${L('Layers','Calques','الطبقات')}:</span>
+        ${LAYER_DEFS.map(d=>`<button class="chip ${layerState[d.k]?'on':''}" data-mlayer="${esc(d.k)}" aria-pressed="${layerState[d.k]?'true':'false'}">${d.icon} ${esc(layerName(d.k))}</button>`).join('')}
+      </div>
       <div class="grid" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start" id="mapGrid">
         <div class="card" style="padding:10px">
           <svg id="dzMap" viewBox="0 0 100 86.4" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;background:linear-gradient(180deg,#eaf4fb,#fdf8ef)">
@@ -724,6 +728,7 @@
         <p class="hint">${L('Forage ★ = relative nectar/pollen value for bees in Algeria (guide). Always confirm with local observation and your seasonal calendar.','Valeur fourragère ★ = valeur indicative nectar/pollen en Algérie. Confirmez toujours par observation locale et votre calendrier saisonnier.','قيمة المرعى ★ = قيمة إرشادية للرحيق وحبوب اللقاح في الجزائر. أكّد دائماً بالملاحظة المحلية وتقويمك الموسمي.')} <a href="#/calendar">🗓️ ${esc(t('calendar'))} →</a></p>
       </div>`;
     function pickZone(zid){ sessionStorage.setItem('sbf_map_zone',zid||''); sessionStorage.removeItem('sbf_map_wilaya'); const d=$('#mapDetail'); if(d){ d.innerHTML=detailHTML(zid); const c=$('#closeZone'); if(c) c.onclick=()=>pickZone(''); $$('#dzMap .dz-zone').forEach(g=>g.classList.toggle('sel',g.dataset.zone===zid)); $$('#dzMap .dz-wil').forEach(p=>p.classList.toggle('sel',p.dataset.zone===zid)); } }
+    function pickLayer(kind,id){ const it=(ML[kind]||[]).find(x=>x.id===id); if(!it) return; sessionStorage.removeItem('sbf_map_wilaya'); const d=$('#mapDetail'); if(!d) return; d.innerHTML=layerItemHTML(kind,it); const c=$('#closeZone'); if(c) c.onclick=()=>pickZone(''); $$('#dzMap .dz-zone').forEach(g=>g.classList.remove('sel')); $$('#dzMap .dz-wil').forEach(p=>p.classList.remove('sel')); }
     function pickWilaya(f){ if(!f) return; const code=f.properties.code_str||String(f.properties.code).padStart(2,'0'); sessionStorage.setItem('sbf_map_wilaya',code); sessionStorage.removeItem('sbf_map_zone'); const d=$('#mapDetail'); if(d){ d.innerHTML=wilayaDetailHTML(f); const c=$('#closeZone'); if(c) c.onclick=()=>pickZone(''); } $$('#dzMap .dz-wil').forEach(p=>p.classList.toggle('sel',p.dataset.code===code)); $$('#dzMap .dz-zone').forEach(g=>g.classList.remove('sel')); }
     function drawWilayas(){
       const layer=$('#wilLayer'); if(!layer) return;
@@ -740,6 +745,8 @@
     window.__mapZone=id=>pickZone(id);
     $$('#dzMap .dz-zone').forEach(g=>{ g.addEventListener('click',()=>pickZone(g.dataset.zone)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pickZone(g.dataset.zone);} }); });
     $$('#dzMap .dz-apiary').forEach(g=>g.addEventListener('click',()=>{ const ap=db.apiaries.find(a=>a.id===g.dataset.ap); if(!ap) return; const z=apiaryZone(ap); if(z) pickZone(z.id); }));
+    $$('#dzMap .dz-layer-item').forEach(g=>g.addEventListener('click',()=>pickLayer(g.dataset.layer,g.dataset.id)));
+    $$('[data-mlayer]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.mlayer; layerState[k]=!layerState[k]; sessionStorage.setItem('sbf_map_layer_'+k, layerState[k]?'1':'0'); render(); }));
     $$('[data-zonepick]').forEach(b=>b.addEventListener('click',()=>{ pickZone(b.dataset.zonepick); window.scrollTo({top:0,behavior:'smooth'}); }));
     $$('[data-plant]').forEach(b=>b.addEventListener('click',()=>pickPlant(b.dataset.plant)));
     const cz=$('#closeZone'); if(cz) cz.onclick=()=>pickZone('');
