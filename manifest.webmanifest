@@ -1,0 +1,12 @@
+{
+  "name": "Smart Bee Farm — Bee Tech Algeria",
+  "short_name": "Smart Bee Farm",
+  "description": "Beehive management, honey production, health, finance (DZD), education and AI assistant. Offline-first, AR/FR/EN.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fdf8ef",
+  "theme_color": "#f5a623",
+  "icons": [
+    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐝</text></svg>", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
